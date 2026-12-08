@@ -4,7 +4,11 @@
 
 ![An example of a bonsai tree simulated with Bonsai Sim](tree.png)
 
-## Objectives
+## Problem Statement & Objectives
+
+Real bonsai cultivation takes years of patience, watering, and careful pruning to see how a tree responds to shaping.
+Bonsai Sim provides an interactive desktop sandbox that lets users experiment with procedural bonsai growth, pruning,
+and care in minutes instead of years.
 
 1. Simulate the growth of a small tree under different growth conditions, such as watering and pruning.
 2. Simulate at least two different kinds of tree growth.
@@ -114,3 +118,20 @@ java -cp out ui.BonsaiFrame
 
 If you are on a system that uses Wayland, you can prepend the run command with `_JAVA_AWT_WM_NONREPARENTING=1` if you
 run into rendering issues.
+
+## Usage
+
+1. **Grow the tree:** Launch the application and drag the **Simulation Speed** slider to the right (up to
+   `500 sim hrs/sec`) to watch the tree grow quickly, or click **Pause Simulation** / **Resume Simulation** to freeze
+   and inspect it.
+2. **Water the tree:** Monitor the **Soil Water Level** bar in the sidebar. Click **Water Tree (+25%)** when the soil
+   gets low, or toggle **Auto Water: On** to keep the soil hydrated automatically. If water drops to `0%`, growth pauses
+   until watered again.
+3. **Prune branches:** Hover over any branch or foliage pad on the canvas to highlight it in orange, then left-click to
+   prune that branch and its subtree. Pruning redirects growth vigor to neighboring branches (the root trunk cannot be
+   pruned).
+4. **Switch styles or start a new tree:** Select **Classic** or **Cascade** from the **Style** dropdown to change the
+   active growth strategy. Optionally enter an integer in the **Seed** field (or leave it blank for a random seed) and
+   click **Grow New Tree**.
+5. **Save and load:** Click **Save...** to write the current tree and simulation speed to a `.bonsai` file, and
+   **Load...** at any time to restore a previously saved tree.
