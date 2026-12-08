@@ -6,7 +6,6 @@ import java.io.Serializable;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
-import java.util.HashMap;
 import java.util.Random;
 
 import sim.BonsaiStyle;
@@ -14,8 +13,7 @@ import sim.GrowthStrategy;
 
 /**
  * Domain model of a procedural bonsai tree, holding its deterministic RNG,
- * growth strategy, physiological state, hierarchical branch structure, and
- * fast lookup collections.
+ * growth strategy, physiological state, and hierarchical branch structure.
  */
 public class BonsaiTree implements Serializable {
 	// Version stamp read via reflection by ObjectInputStream/ObjectOutputStream so
@@ -37,9 +35,7 @@ public class BonsaiTree implements Serializable {
 	private double waterLevel;
 
 	private final BranchNode root;
-	private final HashMap<Integer, BranchNode> nodesById;
 	private final ArrayList<BranchNode> allNodes;
-	private int nextNodeId;
 
 	// Creates and initializes a new bonsai tree with a deterministic seed and
 	// style.
@@ -53,12 +49,12 @@ public class BonsaiTree implements Serializable {
 		this.growth = style.createStrategy();
 		this.ageHours = 0.0;
 		this.waterLevel = INITIAL_WATER;
-		this.nodesById = new HashMap<>();
 		this.allNodes = new ArrayList<>();
 		this.root = this.growth.createInitialRoot(this.random);
-		this.nodesById.put(this.root.getId(), this.root);
+		if (this.root.getId() != 0) {
+			throw new IllegalStateException("Root node must have ID 0, got: " + this.root.getId());
+		}
 		this.allNodes.add(this.root);
-		this.nextNodeId = this.root.getId() + 1;
 		this.growth.populateStarterBranches(this);
 	}
 
@@ -149,7 +145,10 @@ public class BonsaiTree implements Serializable {
 	}
 
 	public BranchNode getNodeById(int id) {
-		return nodesById.get(id);
+		if (id < 0 || id >= allNodes.size()) {
+			return null;
+		}
+		return allNodes.get(id);
 	}
 
 	// Adds a child branch or foliage node under the given parent.
@@ -159,7 +158,7 @@ public class BonsaiTree implements Serializable {
 			double radius,
 			double angleDeg,
 			boolean isFoliage) {
-		int id = nextNodeId++;
+		int id = allNodes.size();
 		BranchNode child = new BranchNode(
 				id,
 				parent.getId(),
@@ -169,12 +168,11 @@ public class BonsaiTree implements Serializable {
 				angleDeg,
 				isFoliage);
 		parent.addChild(child);
-		nodesById.put(id, child);
 		allNodes.add(child);
 		return child;
 	}
 
-	// Returns all non-pruned nodes in traversal order.
+	// Returns a new list containing all non-pruned nodes in creation order.
 	public ArrayList<BranchNode> getActiveNodes() {
 		ArrayList<BranchNode> active = new ArrayList<>();
 		for (BranchNode node : allNodes) {
@@ -194,7 +192,7 @@ public class BonsaiTree implements Serializable {
 	 * @return number of nodes newly marked as pruned, or 0 if not prunable
 	 */
 	public int prune(int nodeId) {
-		BranchNode target = nodesById.get(nodeId);
+		BranchNode target = getNodeById(nodeId);
 		if (target == null || target.isRoot() || target.isPruned()) {
 			return 0;
 		}

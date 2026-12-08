@@ -118,13 +118,10 @@ public abstract class AbstractBonsaiStrategy implements GrowthStrategy {
 		}
 
 		Random rng = tree.getRandom();
-		ArrayList<BranchNode> snapshot = new ArrayList<>(tree.getActiveNodes());
-		int activeCount = snapshot.size();
+		ArrayList<BranchNode> activeNodes = tree.getActiveNodes();
+		int activeCount = activeNodes.size();
 
-		for (BranchNode node : snapshot) {
-			if (node.isPruned()) {
-				continue;
-			}
+		for (BranchNode node : activeNodes) {
 
 			double vigor = node.getVigor();
 			int depth = node.getDepth();
