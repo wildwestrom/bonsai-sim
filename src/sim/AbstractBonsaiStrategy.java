@@ -27,6 +27,9 @@ public abstract class AbstractBonsaiStrategy implements GrowthStrategy {
 	private static final double INHERITED_VIGOR_FACTOR = 0.62;
 	private static final double PARENT_VIGOR_BOOST = 0.52;
 	private static final double SIBLING_VIGOR_BOOST = 0.37;
+	private static final double MIN_ACTIVE_ANGLE_SEPARATION_DEG = 18.0;
+	private static final double MIN_PRUNED_ANGLE_SEPARATION_DEG = 26.0;
+	private static final int ANGLE_CANDIDATE_ATTEMPTS = 24;
 
 	private final double[] maxLengthByDepth;
 	private final double foliageMaxLength;
@@ -176,7 +179,7 @@ public abstract class AbstractBonsaiStrategy implements GrowthStrategy {
 				|| (nextDepth >= 4 && rng.nextDouble() < FOLIAGE_CHANCE_AT_DEPTH_4)
 				|| (nextDepth == 3 && parent.getActiveChildCount() >= 2 && rng.nextDouble() < 0.35);
 
-		double angleDeg = chooseChildAngle(parent, nextDepth, rng);
+		double angleDeg = resolveChildAngle(parent, nextDepth, rng);
 		double initLength = makeFoliage
 				? (8.0 + rng.nextDouble() * 5.0)
 				: Math.max(8.0, parent.getLength() * (CHILD_LENGTH_RATIO_BASE + rng.nextDouble() * 0.14));
@@ -237,6 +240,71 @@ public abstract class AbstractBonsaiStrategy implements GrowthStrategy {
 
 	private double maxRadiusForDepth(int depth, boolean isFoliage) {
 		return isFoliage ? foliageMaxRadius : maxRadiusByDepth[Math.min(depth, maxRadiusByDepth.length - 1)];
+	}
+
+	private double resolveChildAngle(BranchNode parent, int nextDepth, Random rng) {
+		double preferred = chooseChildAngle(parent, nextDepth, rng);
+		if (parent.getChildren().isEmpty() || hasSufficientClearance(parent, preferred)) {
+			return preferred;
+		}
+
+		double minAngle = minChildAngleDeg(nextDepth);
+		double maxAngle = maxChildAngleDeg(nextDepth);
+		double bestAngle = preferred;
+		double bestClearance = computeAngleClearance(parent, preferred);
+
+		for (int attempt = 0; attempt < ANGLE_CANDIDATE_ATTEMPTS; attempt++) {
+			double candidate = minAngle + rng.nextDouble() * (maxAngle - minAngle);
+			if (hasSufficientClearance(parent, candidate)) {
+				return candidate;
+			}
+			double clearance = computeAngleClearance(parent, candidate);
+			if (clearance > bestClearance) {
+				bestClearance = clearance;
+				bestAngle = candidate;
+			}
+		}
+		return bestAngle;
+	}
+
+	private boolean hasSufficientClearance(BranchNode parent, double candidateAngle) {
+		for (BranchNode existing : parent.getChildren()) {
+			double minRequired = existing.isPruned()
+					? MIN_PRUNED_ANGLE_SEPARATION_DEG
+					: MIN_ACTIVE_ANGLE_SEPARATION_DEG;
+			if (Math.abs(candidateAngle - existing.getAngleDeg()) < minRequired) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private double computeAngleClearance(BranchNode parent, double candidateAngle) {
+		double minClearance = Double.POSITIVE_INFINITY;
+		for (BranchNode existing : parent.getChildren()) {
+			double dist = Math.abs(candidateAngle - existing.getAngleDeg());
+			if (dist < minClearance) {
+				minClearance = dist;
+			}
+		}
+		return minClearance;
+	}
+
+	protected double minChildAngleDeg(int nextDepth) {
+		if (nextDepth <= 1) {
+			return -48.0;
+		}
+		if (nextDepth == 2) {
+			return -65.0;
+		}
+		if (nextDepth <= 4) {
+			return -70.0;
+		}
+		return -75.0;
+	}
+
+	protected double maxChildAngleDeg(int nextDepth) {
+		return -minChildAngleDeg(nextDepth);
 	}
 
 	protected abstract double chooseChildAngle(BranchNode parent, int nextDepth, Random rng);

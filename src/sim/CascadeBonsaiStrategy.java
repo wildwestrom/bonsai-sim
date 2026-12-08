@@ -58,4 +58,26 @@ public class CascadeBonsaiStrategy extends AbstractBonsaiStrategy {
 		double bias = (nextDepth <= 4) ? 10.0 : -6.0;
 		return bias + sign * (18.0 + rng.nextDouble() * 24.0);
 	}
+
+	@Override
+	protected double minChildAngleDeg(int nextDepth) {
+		if (nextDepth <= 1) {
+			return -62.0;
+		} else if (nextDepth == 2) {
+			return -68.0;
+		} else {
+			return -72.0;
+		}
+	}
+
+	@Override
+	protected double maxChildAngleDeg(int nextDepth) {
+		if (nextDepth <= 1) {
+			return 84.0;
+		} else if (nextDepth == 2) {
+			return 72.0;
+		} else {
+			return 75.0;
+		}
+	}
 }

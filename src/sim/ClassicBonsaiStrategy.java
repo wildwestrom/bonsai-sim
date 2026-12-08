@@ -7,8 +7,8 @@ import model.BranchNode;
 
 /**
  * Informal Upright (Moyogi) bonsai growth strategy featuring a gently sinuous
- * trunk,
- * alternating lateral branches, natural taper, and layered canopy foliage pads.
+ * trunk, alternating lateral branches, natural taper, and layered canopy
+ * foliage pads.
  */
 public class ClassicBonsaiStrategy extends AbstractBonsaiStrategy {
 	private static final double TRUNK_MAX_LENGTH = 64.0;
