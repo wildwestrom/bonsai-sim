@@ -27,9 +27,9 @@ public interface GrowthStrategy {
 	 *
 	 * @param tree        the bonsai tree to update
 	 * @param dtHours     elapsed simulation hours for this step
-	 * @param waterFactor hydration multiplier in [0.0, 1.0]
+	 * @param growthFactor hydration multiplier in [0.0, 1.0]
 	 */
-	void growStep(BonsaiTree tree, double dtHours, double waterFactor);
+	void growStep(BonsaiTree tree, double dtHours, double growthFactor);
 
 	/**
 	 * Redistributes growth vigor after a branch and its subtree have been pruned.
