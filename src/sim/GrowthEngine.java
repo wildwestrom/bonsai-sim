@@ -60,8 +60,12 @@ public class GrowthEngine {
 		return timeScale;
 	}
 
+	public static boolean isValidTimeScale(double timeScale) {
+		return Double.isFinite(timeScale) && timeScale >= 0.0;
+	}
+
 	public synchronized void setTimeScale(double timeScale) {
-		if (Double.isNaN(timeScale) || Double.isInfinite(timeScale) || timeScale < 0.0) {
+		if (!isValidTimeScale(timeScale)) {
 			throw new IllegalArgumentException("Invalid timeScale: " + timeScale);
 		}
 		this.timeScale = Math.min(MAX_TIME_SCALE, timeScale);
@@ -81,7 +85,7 @@ public class GrowthEngine {
 		if (loadedTree == null) {
 			throw new IllegalArgumentException("Loaded tree cannot be null.");
 		}
-		if (Double.isNaN(loadedTimeScale) || Double.isInfinite(loadedTimeScale) || loadedTimeScale < 0.0) {
+		if (!isValidTimeScale(loadedTimeScale)) {
 			throw new IllegalArgumentException("Invalid timeScale: " + loadedTimeScale);
 		}
 		mutate(() -> {

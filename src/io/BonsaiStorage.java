@@ -12,6 +12,7 @@ import java.nio.file.Path;
 import java.util.Locale;
 
 import model.BonsaiTree;
+import sim.GrowthEngine;
 
 // Saves and loads bonsai simulator state using Java object serialization.
 public class BonsaiStorage {
@@ -54,7 +55,7 @@ public class BonsaiStorage {
 		if (tree == null) {
 			throw new IllegalArgumentException("BonsaiTree cannot be null.");
 		}
-		if (Double.isNaN(timeScale) || Double.isInfinite(timeScale) || timeScale < 0.0) {
+		if (!GrowthEngine.isValidTimeScale(timeScale)) {
 			throw new IllegalArgumentException("Invalid timeScale: " + timeScale);
 		}
 		Path parent = filePath.toAbsolutePath().getParent();
@@ -86,7 +87,7 @@ public class BonsaiStorage {
 			if (state == null || state.tree == null || state.tree.getRoot() == null) {
 				throw new IOException("Save file contains an invalid bonsai state.");
 			}
-			if (Double.isNaN(state.timeScale) || Double.isInfinite(state.timeScale) || state.timeScale < 0.0) {
+			if (!GrowthEngine.isValidTimeScale(state.timeScale)) {
 				throw new IOException("Save file contains an invalid timeScale: " + state.timeScale);
 			}
 			return state;

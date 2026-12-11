@@ -127,6 +127,7 @@ public class BonsaiTestSuite {
 		BonsaiTree tree = new BonsaiTree(123L, BonsaiStyle.CLASSIC);
 		double initialWater = tree.getWaterLevel();
 		double initialRootLen = tree.getRoot().getLength();
+		double initialRootRadius = tree.getRoot().getRadius();
 		int initialNodes = tree.getActiveNodes().size();
 
 		for (int i = 0; i < 200; i++) {
@@ -136,6 +137,7 @@ public class BonsaiTestSuite {
 		assertNear(50.0, tree.getAgeHours(), 1e-6, "Age should advance by total dtHours");
 		assertTrue(tree.getWaterLevel() < initialWater, "Water level should decrease when consumeWater is true");
 		assertTrue(tree.getRoot().getLength() > initialRootLen, "Root segment should elongate");
+		assertTrue(tree.getRoot().getRadius() > initialRootRadius, "Root segment should thicken");
 		assertTrue(tree.getActiveNodes().size() > initialNodes, "Tree should sprout new branches over time");
 	}
 
@@ -272,6 +274,15 @@ public class BonsaiTestSuite {
 				"Cascade root should lean sharply as designed");
 		assertEquals(1, classic.getRoot().getActiveChildCount(), "Classic starter has 1 mid-trunk child on root");
 		assertEquals(2, cascade.getRoot().getActiveChildCount(), "Cascade starter has 2 children on root");
+
+		for (int i = 0; i < 300; i++) {
+			classic.step(0.25, false);
+			cascade.step(0.25, false);
+		}
+		assertTrue(classic.getRoot().getLength() > cascade.getRoot().getLength(),
+				"Grown Classic trunk should elongate further than Cascade trunk");
+		assertTrue(classic.getActiveNodes().size() > 4 && cascade.getActiveNodes().size() > 4,
+				"Both strategies should grow new branches over time");
 	}
 
 	private static void testEngineAdvanceTimeChunkingAndNotify() {
@@ -333,9 +344,14 @@ public class BonsaiTestSuite {
 
 	private static void testEngineLoadStateRejectsNullTree() {
 		GrowthEngine engine = new GrowthEngine(1L, BonsaiStyle.CLASSIC);
+		BonsaiTree original = engine.getTree();
 		assertThrows(IllegalArgumentException.class,
 				() -> engine.loadState(null, 10.0),
 				"loadState should reject a null BonsaiTree");
+		assertThrows(IllegalArgumentException.class,
+				() -> engine.loadState(new BonsaiTree(2L, BonsaiStyle.CASCADE), -1.0),
+				"loadState should reject negative timeScale");
+		assertEquals(original, engine.getTree(), "Failed loadState should leave active tree untouched");
 	}
 
 	private static void testSimulationThreadLifecycle() throws Exception {
@@ -431,6 +447,10 @@ public class BonsaiTestSuite {
 		Path tempDir = Files.createTempDirectory("bonsai-err-");
 
 		try {
+			// 0. Null file path
+			assertThrows(IllegalArgumentException.class, () -> storage.load(null),
+					"Null file path should throw IllegalArgumentException");
+
 			// 1. Non-existent file
 			Path missing = tempDir.resolve("does_not_exist.bonsai");
 			assertThrows(FileNotFoundException.class, () -> storage.load(missing),
@@ -454,27 +474,23 @@ public class BonsaiTestSuite {
 
 			// 5. Wrong serialized class (String instead of LoadedState)
 			Path wrongTypeFile = tempDir.resolve("wrong_type.bonsai");
-			try (ObjectOutputStream out = new ObjectOutputStream(Files.newOutputStream(wrongTypeFile))) {
-				out.writeObject("not a LoadedState");
-			}
+			writeSerialized(wrongTypeFile, "not a LoadedState");
 			assertThrows(IOException.class, () -> storage.load(wrongTypeFile),
 					"Wrong serialized class should throw IOException");
 
 			// 6. LoadedState with null tree
 			Path nullTreeFile = tempDir.resolve("null_tree.bonsai");
-			try (ObjectOutputStream out = new ObjectOutputStream(Files.newOutputStream(nullTreeFile))) {
-				out.writeObject(new BonsaiStorage.LoadedState(null, 1.0));
-			}
+			writeSerialized(nullTreeFile, new BonsaiStorage.LoadedState(null, 1.0));
 			assertThrows(IOException.class, () -> storage.load(nullTreeFile),
 					"LoadedState with null tree should throw IOException");
 
-			// 7. LoadedState with invalid negative timeScale
-			Path badScaleFile = tempDir.resolve("bad_scale.bonsai");
-			try (ObjectOutputStream out = new ObjectOutputStream(Files.newOutputStream(badScaleFile))) {
-				out.writeObject(new BonsaiStorage.LoadedState(new BonsaiTree(1L, BonsaiStyle.CLASSIC), -5.0));
+			// 7. LoadedState with invalid timeScale (negative, NaN, Infinity)
+			for (double badScale : new double[] { -5.0, Double.NaN, Double.POSITIVE_INFINITY }) {
+				Path badScaleFile = tempDir.resolve("bad_scale_" + Double.doubleToRawLongBits(badScale) + ".bonsai");
+				writeSerialized(badScaleFile, new BonsaiStorage.LoadedState(new BonsaiTree(1L, BonsaiStyle.CLASSIC), badScale));
+				assertThrows(IOException.class, () -> storage.load(badScaleFile),
+						"LoadedState with invalid timeScale (" + badScale + ") should throw IOException");
 			}
-			assertThrows(IOException.class, () -> storage.load(badScaleFile),
-					"LoadedState with negative timeScale should throw IOException");
 		} finally {
 			deleteRecursively(tempDir);
 		}
@@ -485,12 +501,25 @@ public class BonsaiTestSuite {
 		Path tempDir = Files.createTempDirectory("bonsai-null-");
 		try {
 			Path target = tempDir.resolve("bad.bonsai");
+			BonsaiTree validTree = new BonsaiTree(1L, BonsaiStyle.CLASSIC);
+			assertThrows(IllegalArgumentException.class,
+					() -> storage.save(null, validTree, 1.0),
+					"save should reject a null file path");
 			assertThrows(IllegalArgumentException.class,
 					() -> storage.save(target, null, 1.0),
 					"save should reject a null BonsaiTree");
+			assertThrows(IllegalArgumentException.class,
+					() -> storage.save(target, validTree, Double.NaN),
+					"save should reject NaN timeScale");
 			assertTrue(!Files.exists(target), "Failed save should not leave a corrupt file on disk");
 		} finally {
 			deleteRecursively(tempDir);
+		}
+	}
+
+	private static void writeSerialized(Path file, Object obj) throws IOException {
+		try (ObjectOutputStream out = new ObjectOutputStream(Files.newOutputStream(file))) {
+			out.writeObject(obj);
 		}
 	}
 
