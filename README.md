@@ -172,11 +172,11 @@ java -cp out BonsaiTestSuite
 
 | Scenario | Steps | Expected Result | Verified |
 | --- | --- | --- | --- |
-| Invalid seed input | Enter `abc` in **Seed** and click **Grow New Tree** | Shows **Invalid Seed** error dialog; current tree is unchanged | [ ] |
-| Load invalid/corrupt file | Click **Load...** and select a non-`.bonsai` file (e.g., `README.md`) | Shows **Load Failed** error dialog; app remains responsive | [ ] |
-| Hover & prune branch | Hover a branch on the canvas, then left-click it | Highlighted branch + subtree are removed; status bar reports pruned count | [ ] |
-| Pause & resume | Click **Pause Simulation**, wait a few seconds, then click **Resume Simulation** | Age and growth freeze while paused and continue on resume | [ ] |
-| Auto water & speed slider | Toggle **Auto Water: On** and drag **Simulation Speed** slider to max | Water stays at `100.0%` and tree grows rapidly without UI lag | [ ] |
+| Invalid seed input | Enter `abc` in **Seed** and click **Grow New Tree** | Shows **Invalid Seed** error dialog; current tree is unchanged | [x] |
+| Load invalid/corrupt file | Click **Load...** and select a non-`.bonsai` file (e.g., `README.md`) | Shows **Load Failed** error dialog; app remains responsive | [x] |
+| Hover & prune branch | Hover a branch on the canvas, then left-click it | Highlighted branch + subtree are removed; status bar reports pruned count | [x] |
+| Pause & resume | Click **Pause Simulation**, wait a few seconds, then click **Resume Simulation** | Age and growth freeze while paused and continue on resume | [x] |
+| Auto water & speed slider | Toggle **Auto Water: On** and drag **Simulation Speed** slider to max | Water stays at `100.0%` and tree grows rapidly without UI lag | [x] |
 
 ### Issues Found & Improvements
 
