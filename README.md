@@ -48,9 +48,11 @@ $ tree --gitignore
 │   └── ui
 │       ├── BonsaiFrame.java
 │       └── BonsaiPanel.java
+├── test
+│   └── BonsaiTestSuite.java
 └── tree.png
 
-6 directories, 15 files
+7 directories, 16 files
 ```
 
 ### Model
@@ -135,3 +137,49 @@ run into rendering issues.
    click **Grow New Tree**.
 5. **Save and load:** Click **Save...** to write the current tree and simulation speed to a `.bonsai` file, and
    **Load...** at any time to restore a previously saved tree.
+
+## Testing
+
+Automated tests live in `test/BonsaiTestSuite.java` with zero external dependencies.
+
+**Compile and run tests:**
+
+```bash
+javac -d out src/model/*.java src/sim/*.java src/io/*.java src/ui/*.java
+javac -cp out -d out test/BonsaiTestSuite.java
+java -cp out BonsaiTestSuite
+```
+
+**Latest run:** `20/20 tests passed` (JDK 11).
+
+### Normal Operation Cases (Automated)
+
+- **Deterministic seeding & growth:** Same seed/style reproduces identical structure; stepping advances age, elongates/thickens branches, sprouts new nodes, and consumes water.
+- **Watering & drought:** Manual watering clamps to `0–100%`; growth pauses at `0%` water and resumes after watering; `Auto Water` keeps soil at `100%`.
+- **Pruning & vigor shift:** Pruning removes the target branch and its entire subtree while boosting vigor on its parent and surviving siblings.
+- **Growth strategies & engine controls:** `Classic` and `Cascade` produce distinct starter/growth structures; `advanceTime` chunks steps at `MAX_STEP_HOURS` and notifies listeners; `setStyle` and `resetTree` update state cleanly; `BonsaiStyle.fromName` parses style names case-insensitively.
+- **Background thread lifecycle:** `SimulationThread` advances the simulation, freezes cleanly while paused, resumes on unpause, and terminates cleanly on `finish()`.
+- **File persistence:** `BonsaiStorage` saves (creating parent directories if needed) and reloads full tree state + `timeScale`, restores the transient growth strategy so growth continues after loading, and appends `.bonsai` via `ensureDefaultExtension`.
+
+### Error & Exception Handling Cases (Automated)
+
+- **Invalid model inputs:** Rejects `null` `BonsaiStyle` in constructor and `setStyle`; rejects `null`/blank/unknown names in `BonsaiStyle.fromName`; ignores non-positive, `NaN`, or `Infinite` `dtHours` and invalid water amounts.
+- **Protected / invalid pruning:** Blocks pruning the root trunk (`id = 0`), negative/out-of-range node IDs, and already-pruned nodes (returns `0` without mutating state).
+- **Invalid engine state:** Rejects negative, `NaN`, and `Infinite` `timeScale` values; clamps values above `MAX_TIME_SCALE`; rejects `null` tree in `loadState`.
+- **File I/O errors:** Throws `FileNotFoundException` for missing files; throws `IOException` for directories, empty files, corrupted/plain-text files, wrong serialized object types, `null` tree payloads, and negative `timeScale` payloads; rejects `null` tree in `save` without writing a corrupt file.
+
+### Manual GUI Verification
+
+| Scenario | Steps | Expected Result | Verified |
+| --- | --- | --- | --- |
+| Invalid seed input | Enter `abc` in **Seed** and click **Grow New Tree** | Shows **Invalid Seed** error dialog; current tree is unchanged | [ ] |
+| Load invalid/corrupt file | Click **Load...** and select a non-`.bonsai` file (e.g., `README.md`) | Shows **Load Failed** error dialog; app remains responsive | [ ] |
+| Hover & prune branch | Hover a branch on the canvas, then left-click it | Highlighted branch + subtree are removed; status bar reports pruned count | [ ] |
+| Pause & resume | Click **Pause Simulation**, wait a few seconds, then click **Resume Simulation** | Age and growth freeze while paused and continue on resume | [ ] |
+| Auto water & speed slider | Toggle **Auto Water: On** and drag **Simulation Speed** slider to max | Water stays at `100.0%` and tree grows rapidly without UI lag | [ ] |
+
+### Issues Found & Improvements
+
+1. **`GrowthEngine.loadState` accepted a `null` tree:** Calling `loadState(null, ...)` overwrote the active tree with `null` instead of failing fast. Added upfront validation for `loadedTree` and `loadedTimeScale` before mutating engine state.
+2. **`BonsaiStorage.save` allowed writing a `null` tree:** Passing `null` to `save` wrote an unreadable `LoadedState` file to disk. Added input validation in `save` (`filePath`, `tree`, and `timeScale`) so invalid calls throw `IllegalArgumentException` before creating a file.
+3. **`BonsaiStorage.load` did not validate `timeScale`:** A save file containing a negative, `NaN`, or `Infinite` `timeScale` passed `load()` and caused an uncaught `IllegalArgumentException` in `GrowthEngine.loadState` instead of triggering the UI's `IOException` error dialog. Added `timeScale` validation in `BonsaiStorage.load` to throw `IOException`.

@@ -78,6 +78,12 @@ public class GrowthEngine {
 	}
 
 	public void loadState(BonsaiTree loadedTree, double loadedTimeScale) {
+		if (loadedTree == null) {
+			throw new IllegalArgumentException("Loaded tree cannot be null.");
+		}
+		if (Double.isNaN(loadedTimeScale) || Double.isInfinite(loadedTimeScale) || loadedTimeScale < 0.0) {
+			throw new IllegalArgumentException("Invalid timeScale: " + loadedTimeScale);
+		}
 		mutate(() -> {
 			this.tree = loadedTree;
 			setTimeScale(loadedTimeScale);

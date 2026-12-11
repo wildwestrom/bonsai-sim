@@ -48,6 +48,15 @@ public class BonsaiStorage {
 
 	// Saves the given tree and timescale.
 	public void save(Path filePath, BonsaiTree tree, double timeScale) throws IOException {
+		if (filePath == null) {
+			throw new IllegalArgumentException("File path cannot be null.");
+		}
+		if (tree == null) {
+			throw new IllegalArgumentException("BonsaiTree cannot be null.");
+		}
+		if (Double.isNaN(timeScale) || Double.isInfinite(timeScale) || timeScale < 0.0) {
+			throw new IllegalArgumentException("Invalid timeScale: " + timeScale);
+		}
 		Path parent = filePath.toAbsolutePath().getParent();
 		if (parent != null && !Files.exists(parent)) {
 			Files.createDirectories(parent);
@@ -61,6 +70,9 @@ public class BonsaiStorage {
 
 	// Loads a bonsai state file from filePath.
 	public LoadedState load(Path filePath) throws IOException {
+		if (filePath == null) {
+			throw new IllegalArgumentException("File path cannot be null.");
+		}
 		if (!Files.exists(filePath)) {
 			throw new FileNotFoundException("Bonsai save file does not exist: " + filePath);
 		}
@@ -73,6 +85,9 @@ public class BonsaiStorage {
 			LoadedState state = (LoadedState) in.readObject();
 			if (state == null || state.tree == null || state.tree.getRoot() == null) {
 				throw new IOException("Save file contains an invalid bonsai state.");
+			}
+			if (Double.isNaN(state.timeScale) || Double.isInfinite(state.timeScale) || state.timeScale < 0.0) {
+				throw new IOException("Save file contains an invalid timeScale: " + state.timeScale);
 			}
 			return state;
 		} catch (ClassNotFoundException | ClassCastException e) {
