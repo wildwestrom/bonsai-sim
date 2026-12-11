@@ -4,6 +4,8 @@
 
 ![An example of a bonsai tree simulated with Bonsai Sim](tree.png)
 
+[**Presentation Link**](slides/presentation.pdf)
+
 ## Problem Statement & Objectives
 
 Real bonsai cultivation takes years of patience, watering, and careful pruning to see how a tree responds to shaping.
