@@ -98,6 +98,8 @@ all the buttons, inputs, and sliders needed to control tree growth, as well as t
 
 ## Build and run
 
+This program may be downloaded via GitHub at <https://github.com/wildwestrom/bonsai-sim/tree/main>. At the top you should find a menu with a URL so you can use `git clone` or download a zip file of this repository and extract the source code.
+
 To run this program you must have a JDK installed and on your `PATH` environment variable. This program was tested with
 Java 11 and Java 25. Any version between 11 and 25 should work just fine, and it likely works on earlier versions as
 well.
